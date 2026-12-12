@@ -1,0 +1,80 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile for Dr. Downloader cloud sync.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "displayName", "createdAt", "updatedAt"]
+    },
+    "CloudHistoryItem": {
+      "title": "CloudHistoryItem",
+      "description": "User's synced download history record stored per user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "author": { "type": "string" },
+        "platform": {
+          "type": "string",
+          "enum": ["YOUTUBE", "INSTAGRAM"]
+        },
+        "qualityLabel": { "type": "string" },
+        "formatExt": { "type": "string" },
+        "sourceUrl": { "type": "string" },
+        "thumbnailUrl": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["QUEUED", "RUNNING", "PAUSED", "COMPLETED", "FAILED"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "author",
+        "platform",
+        "qualityLabel",
+        "formatExt",
+        "sourceUrl",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile document isolated to the authenticated owner."
+    },
+    "/users/{userId}/history/{historyId}": {
+      "schema": { "$ref": "#/entities/CloudHistoryItem" },
+      "description": "Download history records isolated per user."
+    }
+  }
+}

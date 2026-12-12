@@ -1,0 +1,6 @@
+{
+  "name": "دکتر دانلودر",
+  "description": "دانلودر هوشمند و خودکار اینستاگرام و یوتیوب با تشخیص لینک از اشتراک‌گذاری و کلیپ‌بورد",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

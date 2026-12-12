@@ -1,0 +1,89 @@
+<resources>
+    <string name="app_name">دکتر دانلودر</string>
+    <string name="app_subtitle">تشخیص هوشمند لینک اینستاگرام و یوتیوب</string>
+    <string name="share_receiver_label">دانلود با دکتر دانلودر</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">خانه</string>
+    <string name="nav_downloads">دانلودها</string>
+    <string name="nav_settings">راهنما و تنظیمات</string>
+
+    <!-- Home Screen -->
+    <string name="url_input_hint">لینک اینستاگرام یا یوتیوب را اینجا وارد کنید...</string>
+    <string name="action_paste">جایگذاری</string>
+    <string name="action_clear">پاک کردن</string>
+    <string name="action_analyze">بررسی و دریافت گزینه‌ها</string>
+    <string name="action_check_clipboard">بررسی کلیپ‌بورد</string>
+    <string name="auto_detect_badge_on">تشخیص خودکار کلیپ‌بورد فعال</string>
+    <string name="auto_detect_badge_off">تشخیص خودکار کلیپ‌بورد غیرفعال</string>
+    <string name="share_ready_badge">دریافت مستقیم از اشتراک‌گذاری</string>
+
+    <!-- Detection Banner -->
+    <string name="detected_from_clipboard">لینک جدید در کلیپ‌بورد شناسایی شد</string>
+    <string name="detected_from_share">لینک از اشتراک‌گذاری دریافت شد</string>
+    <string name="analyzing_link">در حال بررسی و استخراج کیفیت‌ها...</string>
+    <string name="dismiss_banner">بستن</string>
+
+    <!-- Platforms -->
+    <string name="platform_instagram">اینستاگرام</string>
+    <string name="platform_youtube">یوتیوب</string>
+    <string name="content_type_reel">ریلز</string>
+    <string name="content_type_post">پست</string>
+    <string name="content_type_carousel">آلبوم چندتایی</string>
+    <string name="content_type_story">استوری</string>
+    <string name="content_type_video">ویدیو</string>
+    <string name="content_type_shorts">شورتس</string>
+
+    <!-- Download Options -->
+    <string name="download_options_title">گزینه‌های دانلود در دسترس</string>
+    <string name="section_video">کیفیت‌های ویدیو</string>
+    <string name="section_audio">فقط صدا (موزیک)</string>
+    <string name="section_image">تصاویر و اسلایدها</string>
+    <string name="action_download">دانلود</string>
+    <string name="action_open_file">باز کردن</string>
+    <string name="status_downloading">در حال دانلود</string>
+    <string name="status_completed">تکمیل شده</string>
+    <string name="status_failed">ناموفق</string>
+    <string name="status_queued">در صف</string>
+    <string name="video_with_audio">ویدیو + صدا</string>
+    <string name="video_only_label">فقط تصویر (بدون صدا)</string>
+    <string name="audio_only_label">فایل صوتی</string>
+    <string name="size_unknown">حجم نامشخص</string>
+
+    <!-- Errors & Empty States -->
+    <string name="error_invalid_url">لینک معتبری از اینستاگرام یا یوتیوب یافت نشد.</string>
+    <string name="error_clipboard_empty">لینک معتبری در کلیپ‌بورد پیدا نشد.</string>
+    <string name="empty_home_title">آماده تشخیص خودکار لینک</string>
+    <string name="empty_home_subtitle">کافی است لینک پست، ریلز یا ویدیو را کپی کرده و وارد برنامه شوید یا مستقیماً گزینه Share را بزنید.</string>
+    <string name="how_it_works_title">چطور کار می‌کند؟</string>
+    <string name="step_share_title">۱. اشتراک‌گذاری مستقیم</string>
+    <string name="step_share_desc">در اینستاگرام یا یوتیوب روی دکمه اشتراک‌گذاری (Share) بزنید و «دکتر دانلودر» را انتخاب کنید.</string>
+    <string name="step_copy_title">۲. کپی و تشخیص خودکار</string>
+    <string name="step_copy_desc">لینک را کپی کنید؛ به محض ورود به برنامه، لینک خودکار شناسایی و گزینه‌های دانلود نمایش داده می‌شوند.</string>
+    <string name="action_retry">تلاش مجدد</string>
+    <string name="action_open_in_browser">باز کردن در مرورگر</string>
+
+    <!-- Downloads Screen -->
+    <string name="downloads_title">مدیریت دانلودها</string>
+    <string name="filter_all">همه</string>
+    <string name="filter_active">در حال انجام</string>
+    <string name="filter_instagram">اینستاگرام</string>
+    <string name="filter_youtube">یوتیوب</string>
+    <string name="empty_downloads_title">هنوز دانلودی انجام نشده</string>
+    <string name="empty_downloads_subtitle">ویدیوها، ریلزها و فایل‌های صوتی دانلود شده در اینجا نمایش داده می‌شوند.</string>
+    <string name="action_share_file">اشتراک‌گذاری</string>
+    <string name="action_delete">حذف</string>
+    <string name="action_cancel">لغو</string>
+    <string name="clear_completed">پاک‌سازی لیست</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">تنظیمات و راهنما</string>
+    <string name="setting_auto_clipboard_title">تشخیص خودکار کلیپ‌بورد</string>
+    <string name="setting_auto_clipboard_desc">بررسی خودکار لینک کپی شده هنگام باز کردن یا بازگشت به برنامه</string>
+    <string name="setting_auto_analyze_title">آنالیز فوری لینک اشتراک‌گذاری</string>
+    <string name="setting_auto_analyze_desc">نمایش خودکار گزینه‌های دانلود بلافاصله پس از شناسایی لینک</string>
+    <string name="setting_wifi_only_title">دانلود فقط با Wi-Fi</string>
+    <string name="setting_wifi_only_desc">جلوگیری از مصرف اینترنت همراه هنگام دانلود فایل‌های حجیم</string>
+    <string name="setting_save_location_title">مسیر ذخیره فایل‌ها</string>
+    <string name="setting_save_location_desc">پوشه Downloads / DrDownloader در حافظه دستگاه</string>
+</resources>
