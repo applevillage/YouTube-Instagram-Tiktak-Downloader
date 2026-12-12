@@ -35,6 +35,11 @@ object MediaUrlParser {
     return when {
       isYouTubeHost(host) -> parseYouTubeUri(trimmed, uri, host)
       isInstagramHost(host) -> parseInstagramUri(trimmed, uri)
+      isAparatHost(host) -> parseAparatUri(trimmed, uri)
+      isTikTokHost(host) -> parseTikTokUri(trimmed, uri, host)
+      isTwitterXHost(host) -> parseTwitterXUri(trimmed, uri)
+      isPinterestHost(host) -> parsePinterestUri(trimmed, uri, host)
+      isRubikaHost(host) -> parseRubikaUri(trimmed, uri)
       else -> null
     }
   }
@@ -49,6 +54,39 @@ object MediaUrlParser {
 
   private fun isInstagramHost(host: String): Boolean {
     return host == "instagram.com" || host == "m.instagram.com" || host == "instagr.am"
+  }
+
+  private fun isAparatHost(host: String): Boolean {
+    return host == "aparat.com" || host == "m.aparat.com"
+  }
+
+  private fun isTikTokHost(host: String): Boolean {
+    return host == "tiktok.com" ||
+      host == "m.tiktok.com" ||
+      host == "vm.tiktok.com" ||
+      host == "vt.tiktok.com"
+  }
+
+  private fun isTwitterXHost(host: String): Boolean {
+    return host == "x.com" ||
+      host == "mobile.x.com" ||
+      host == "twitter.com" ||
+      host == "mobile.twitter.com" ||
+      host == "m.twitter.com" ||
+      host == "fxtwitter.com" ||
+      host == "vxtwitter.com" ||
+      host == "fixupx.com"
+  }
+
+  private fun isPinterestHost(host: String): Boolean {
+    return host == "pin.it" ||
+      host == "pinterest.com" ||
+      host.endsWith(".pinterest.com") ||
+      host.startsWith("pinterest.")
+  }
+
+  private fun isRubikaHost(host: String): Boolean {
+    return host == "rubika.ir" || host == "m.rubika.ir" || host == "rubino.ir"
   }
 
   private fun parseYouTubeUri(rawUrl: String, uri: URI, host: String): ParsedMediaUrl? {
@@ -139,6 +177,148 @@ object MediaUrlParser {
       }
       else -> null
     }
+  }
+
+  private fun parseAparatUri(rawUrl: String, uri: URI): ParsedMediaUrl? {
+    val segments = (uri.path ?: "").split('/').filter { it.isNotBlank() }
+    if (segments.isEmpty()) return null
+    val videoHash =
+      when {
+        (segments[0].equals("v", ignoreCase = true) ||
+          segments[0].equals("embed", ignoreCase = true)) && segments.size >= 2 -> segments[1]
+        else -> {
+          val hashIdx = segments.indexOfFirst { it.equals("videohash", ignoreCase = true) }
+          if (hashIdx >= 0 && hashIdx + 1 < segments.size) segments[hashIdx + 1] else null
+        }
+      }?.takeIf { it.matches(Regex("""^[A-Za-z0-9_-]{4,24}$""")) } ?: return null
+
+    return ParsedMediaUrl(
+      rawUrl = rawUrl,
+      normalizedUrl = "https://www.aparat.com/v/$videoHash",
+      platform = MediaPlatform.APARAT,
+      contentType = MediaContentType.VIDEO,
+      mediaId = videoHash,
+    )
+  }
+
+  private fun parseTikTokUri(rawUrl: String, uri: URI, host: String): ParsedMediaUrl? {
+    val segments = (uri.path ?: "").split('/').filter { it.isNotBlank() }
+    if (segments.isEmpty()) return null
+
+    if (host == "vm.tiktok.com" || host == "vt.tiktok.com") {
+      val code = segments[0].takeIf { it.isNotBlank() } ?: return null
+      return ParsedMediaUrl(
+        rawUrl = rawUrl,
+        normalizedUrl = "https://$host/$code",
+        platform = MediaPlatform.TIKTOK,
+        contentType = MediaContentType.VIDEO,
+        mediaId = code,
+      )
+    }
+
+    val videoIdx = segments.indexOfFirst { it.equals("video", ignoreCase = true) }
+    if (videoIdx >= 0 && videoIdx + 1 < segments.size) {
+      val videoId = segments[videoIdx + 1].takeIf { it.matches(Regex("""^\d{6,25}$""")) }
+        ?: return null
+      val userSegment = segments.firstOrNull { it.startsWith("@") }
+      val normalized =
+        if (userSegment != null) "https://www.tiktok.com/$userSegment/video/$videoId"
+        else "https://www.tiktok.com/video/$videoId"
+      return ParsedMediaUrl(
+        rawUrl = rawUrl,
+        normalizedUrl = normalized,
+        platform = MediaPlatform.TIKTOK,
+        contentType = MediaContentType.VIDEO,
+        mediaId = videoId,
+      )
+    }
+
+    if (segments[0].equals("t", ignoreCase = true) && segments.size >= 2) {
+      val code = segments[1]
+      return ParsedMediaUrl(
+        rawUrl = rawUrl,
+        normalizedUrl = "https://www.tiktok.com/t/$code",
+        platform = MediaPlatform.TIKTOK,
+        contentType = MediaContentType.VIDEO,
+        mediaId = code,
+      )
+    }
+
+    if (segments[0].equals("v", ignoreCase = true) && segments.size >= 2) {
+      val videoId = segments[1].removeSuffix(".html").takeIf { it.isNotBlank() } ?: return null
+      return ParsedMediaUrl(
+        rawUrl = rawUrl,
+        normalizedUrl = "https://www.tiktok.com/v/$videoId.html",
+        platform = MediaPlatform.TIKTOK,
+        contentType = MediaContentType.VIDEO,
+        mediaId = videoId,
+      )
+    }
+
+    return null
+  }
+
+  private fun parseTwitterXUri(rawUrl: String, uri: URI): ParsedMediaUrl? {
+    val segments = (uri.path ?: "").split('/').filter { it.isNotBlank() }
+    val statusIdx = segments.indexOfFirst { it.equals("status", ignoreCase = true) }
+    if (statusIdx < 0 || statusIdx + 1 >= segments.size) return null
+    val statusId =
+      segments[statusIdx + 1].takeIf { it.matches(Regex("""^\d{5,25}$""")) } ?: return null
+    val handle =
+      if (statusIdx >= 1 && segments[statusIdx - 1] != "i") segments[statusIdx - 1] else "i"
+    return ParsedMediaUrl(
+      rawUrl = rawUrl,
+      normalizedUrl = "https://x.com/$handle/status/$statusId",
+      platform = MediaPlatform.TWITTER_X,
+      contentType = MediaContentType.POST,
+      mediaId = statusId,
+    )
+  }
+
+  private fun parsePinterestUri(rawUrl: String, uri: URI, host: String): ParsedMediaUrl? {
+    val segments = (uri.path ?: "").split('/').filter { it.isNotBlank() }
+    if (segments.isEmpty()) return null
+
+    if (host == "pin.it") {
+      val code = segments[0].takeIf { it.isNotBlank() } ?: return null
+      return ParsedMediaUrl(
+        rawUrl = rawUrl,
+        normalizedUrl = "https://pin.it/$code",
+        platform = MediaPlatform.PINTEREST,
+        contentType = MediaContentType.PIN,
+        mediaId = code,
+      )
+    }
+
+    val pinIdx = segments.indexOfFirst { it.equals("pin", ignoreCase = true) }
+    if (pinIdx >= 0 && pinIdx + 1 < segments.size) {
+      val pinId = segments[pinIdx + 1].takeIf { it.isNotBlank() } ?: return null
+      return ParsedMediaUrl(
+        rawUrl = rawUrl,
+        normalizedUrl = "https://www.pinterest.com/pin/$pinId/",
+        platform = MediaPlatform.PINTEREST,
+        contentType = MediaContentType.PIN,
+        mediaId = pinId,
+      )
+    }
+
+    return null
+  }
+
+  private fun parseRubikaUri(rawUrl: String, uri: URI): ParsedMediaUrl? {
+    val segments = (uri.path ?: "").split('/').filter { it.isNotBlank() }
+    if (segments.size < 2) return null
+    val postIdx = segments.indexOfFirst { it.equals("post", ignoreCase = true) }
+    if (postIdx < 0 || postIdx + 1 >= segments.size) return null
+    val postId =
+      segments[postIdx + 1].takeIf { it.matches(Regex("""^[A-Za-z0-9_-]{4,40}$""")) } ?: return null
+    return ParsedMediaUrl(
+      rawUrl = rawUrl,
+      normalizedUrl = "https://rubika.ir/post/$postId",
+      platform = MediaPlatform.RUBIKA,
+      contentType = MediaContentType.POST,
+      mediaId = postId,
+    )
   }
 
   private fun queryParam(rawQuery: String?, key: String): String? {

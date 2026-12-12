@@ -1,7 +1,11 @@
 package com.example.ui.screens
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -10,6 +14,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +30,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -33,6 +39,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Clear
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.ErrorOutline
@@ -87,6 +94,7 @@ import com.example.domain.model.DetectionSource
 import com.example.domain.model.DownloadOption
 import com.example.domain.model.DownloadStatus
 import com.example.domain.model.ExtractedMedia
+import com.example.domain.model.MediaPlatform
 import com.example.domain.model.MediaStreamKind
 import com.example.ui.AnalysisUiState
 import com.example.ui.AutoDetectBanner
@@ -129,6 +137,8 @@ fun HomeScreen(
           compact = analysisState !is AnalysisUiState.Idle,
         )
       }
+
+      item { SupportedPlatformsStrip() }
 
       item {
         AnimatedVisibility(
@@ -244,7 +254,7 @@ private fun StudioHeaderBanner(autoClipboardEnabled: Boolean, compact: Boolean) 
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
-              text = "تشخیص خودکار لینک اینستاگرام و یوتیوب",
+              text = "دانلود هوشمند و خودکار از ۷ شبکه اجتماعی",
               style = MaterialTheme.typography.bodyMedium,
               color = Color(0xFFD5DCF0),
             )
@@ -384,8 +394,10 @@ private fun UrlInputCard(
           placeholder = {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
               Text(
-                text = "لینک اینستاگرام یا یوتیوب را اینجا وارد کنید...",
+                text = "لینک اینستاگرام، یوتیوب، آپارات، تیک‌تاک، X، پینترست یا روبیکا...",
                 style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
               )
             }
           },
@@ -666,23 +678,50 @@ private fun ExtractedMediaOptionsCard(
         }
       }
 
+      val cardContext = LocalContext.current
       Column(
         modifier = Modifier.fillMaxWidth().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
       ) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-          Text(
-            text = media.title,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-          )
-          Text(
-            text = media.author,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          verticalAlignment = Alignment.Top,
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+          ) {
+            Text(
+              text = media.title,
+              style = MaterialTheme.typography.titleMedium,
+              color = MaterialTheme.colorScheme.onSurface,
+              maxLines = 2,
+              overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+              text = media.author,
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          }
+
+          IconButton(
+            onClick = {
+              val clipboard =
+                cardContext.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+              clipboard?.setPrimaryClip(ClipData.newPlainText("title", media.title))
+              Toast.makeText(cardContext, "عنوان کپی شد", Toast.LENGTH_SHORT).show()
+            },
+            modifier = Modifier.minimumInteractiveComponentSize().testTag("copy_media_title_button"),
+          ) {
+            Icon(
+              imageVector = Icons.Rounded.ContentCopy,
+              contentDescription = "کپی عنوان",
+              tint = MaterialTheme.colorScheme.secondary,
+              modifier = Modifier.size(20.dp),
+            )
+          }
         }
 
         HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
@@ -955,7 +994,7 @@ private fun HowItWorksSection() {
       iconTint = MaterialTheme.colorScheme.primary,
       title = "۱. اشتراک‌گذاری مستقیم (Share)",
       description =
-        "داخل اینستاگرام یا یوتیوب روی دکمه Share بزنید و «دکتر دانلودر» را انتخاب کنید تا لینک بلافاصله شناسایی و کیفیت‌ها نمایش داده شوند.",
+        "داخل اینستاگرام، یوتیوب، آپارات، تیک‌تاک، X، پینترست یا روبیکا روی دکمه Share بزنید و «دکتر دانلودر» را انتخاب کنید تا لینک بلافاصله شناسایی و کیفیت‌ها نمایش داده شوند.",
     )
 
     GuideCard(
@@ -963,8 +1002,23 @@ private fun HowItWorksSection() {
       iconTint = MaterialTheme.colorScheme.secondary,
       title = "۲. کپی لینک و تشخیص خودکار",
       description =
-        "کافی است لینک پست، ریلز یا ویدیو را کپی کنید و وارد برنامه شوید؛ دکتر دانلودر لینک کلیپ‌بورد را خودکار تشخیص می‌دهد.",
+        "کافی است لینک پست، ریلز، شورتس یا ویدیو را کپی کنید و وارد برنامه شوید؛ دکتر دانلودر لینک کلیپ‌بورد را خودکار تشخیص می‌دهد.",
     )
+  }
+}
+
+@Composable
+private fun SupportedPlatformsStrip() {
+  Row(
+    modifier =
+      Modifier.fillMaxWidth()
+        .horizontalScroll(rememberScrollState())
+        .testTag("supported_platforms_strip"),
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+  ) {
+    MediaPlatform.entries.forEach { platform ->
+      PlatformBadge(platform = platform)
+    }
   }
 }
 

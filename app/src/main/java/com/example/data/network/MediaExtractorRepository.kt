@@ -38,6 +38,11 @@ class MediaExtractorRepository(
           when (parsed.platform) {
             MediaPlatform.YOUTUBE -> extractYouTube(parsed)
             MediaPlatform.INSTAGRAM -> extractInstagram(parsed)
+            MediaPlatform.APARAT -> SocialExtractors.extractAparat(client, parsed)
+            MediaPlatform.TIKTOK -> SocialExtractors.extractTikTok(client, parsed)
+            MediaPlatform.TWITTER_X -> SocialExtractors.extractTwitterX(client, parsed)
+            MediaPlatform.PINTEREST -> SocialExtractors.extractPinterest(client, parsed)
+            MediaPlatform.RUBIKA -> SocialExtractors.extractRubika(client, parsed)
           }
         }
         .getOrElse { throwable ->

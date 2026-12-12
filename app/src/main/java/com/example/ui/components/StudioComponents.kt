@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.StarRate
 import androidx.compose.material3.ButtonDefaults
@@ -205,8 +206,42 @@ fun DrUnlockStudioCard(modifier: Modifier = Modifier) {
           Text("دیگر بازی‌ها و اپ‌ها", maxLines = 1)
         }
       }
+
+      OutlinedButton(
+        onClick = { shareAppInvite(context) },
+        modifier =
+          Modifier.fillMaxWidth().minimumInteractiveComponentSize().testTag("invite_friends_button"),
+        shape = MaterialTheme.shapes.medium,
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+      ) {
+        Icon(
+          imageVector = Icons.Rounded.Share,
+          contentDescription = null,
+          tint = MaterialTheme.colorScheme.secondary,
+          modifier = Modifier.size(18.dp),
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text("معرفی دکتر دانلودر به دوستان")
+      }
     }
   }
+}
+
+fun shareAppInvite(context: Context) {
+  val pkg = context.packageName
+  val message =
+    "با «دکتر دانلودر» از استدیو دکتر انلاک، هر ویدیو، ریلز و موزیکی رو از اینستاگرام، یوتیوب، آپارات، تیک‌تاک، X، پینترست و روبیکا فقط با یک کپی یا Share با بالاترین کیفیت دانلود کن!\nhttps://play.google.com/store/apps/details?id=$pkg"
+  val sendIntent =
+    Intent(Intent.ACTION_SEND).apply {
+      type = "text/plain"
+      putExtra(Intent.EXTRA_SUBJECT, "دکتر دانلودر — دانلود خودکار از ۷ پلتفرم")
+      putExtra(Intent.EXTRA_TEXT, message)
+    }
+  val chooser =
+    Intent.createChooser(sendIntent, "معرفی دکتر دانلودر به دوستان").apply {
+      addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+  runCatching { context.startActivity(chooser) }
 }
 
 fun openRateApp(context: Context) {

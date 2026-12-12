@@ -428,6 +428,9 @@ fun DrDownloaderApp(
           composable<DownloadsRoute> {
             DownloadsScreen(
               downloads = filteredDownloads,
+              allDownloadsCount = allDownloads.size,
+              completedDownloadsCount =
+                allDownloads.count { it.status == DownloadStatus.COMPLETED },
               cloudHistoryState = cloudHistoryState,
               selectedFilter = selectedFilter,
               onSelectFilter = viewModel::onSelectFilter,

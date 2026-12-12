@@ -72,6 +72,11 @@ enum class DownloadFilter {
   ACTIVE,
   INSTAGRAM,
   YOUTUBE,
+  APARAT,
+  TIKTOK,
+  TWITTER_X,
+  PINTEREST,
+  RUBIKA,
 }
 
 sealed class UiEvent {
@@ -142,6 +147,11 @@ class MainViewModel(
             }
           DownloadFilter.INSTAGRAM -> list.filter { it.platform == MediaPlatform.INSTAGRAM }
           DownloadFilter.YOUTUBE -> list.filter { it.platform == MediaPlatform.YOUTUBE }
+          DownloadFilter.APARAT -> list.filter { it.platform == MediaPlatform.APARAT }
+          DownloadFilter.TIKTOK -> list.filter { it.platform == MediaPlatform.TIKTOK }
+          DownloadFilter.TWITTER_X -> list.filter { it.platform == MediaPlatform.TWITTER_X }
+          DownloadFilter.PINTEREST -> list.filter { it.platform == MediaPlatform.PINTEREST }
+          DownloadFilter.RUBIKA -> list.filter { it.platform == MediaPlatform.RUBIKA }
         }
       }
       .stateIn(
@@ -233,7 +243,9 @@ class MainViewModel(
       _urlInput.value = sharedText.trim()
       viewModelScope.launch {
         _events.emit(
-          UiEvent.ShowSnackbar("لینک معتبری از اینستاگرام یا یوتیوب در اشتراک‌گذاری یافت نشد.")
+          UiEvent.ShowSnackbar(
+            "لینک معتبری از اینستاگرام، یوتیوب، آپارات، تیک‌تاک، X، پینترست یا روبیکا یافت نشد."
+          )
         )
       }
       return
@@ -260,7 +272,9 @@ class MainViewModel(
       }
       viewModelScope.launch {
         _events.emit(
-          UiEvent.ShowSnackbar("لینک معتبری از اینستاگرام یا یوتیوب در کلیپ‌بورد پیدا نشد.")
+          UiEvent.ShowSnackbar(
+            "لینک معتبری از اینستاگرام، یوتیوب، آپارات، تیک‌تاک، X، پینترست یا روبیکا در کلیپ‌بورد پیدا نشد."
+          )
         )
       }
       return
@@ -282,7 +296,8 @@ class MainViewModel(
     if (parsed == null) {
       _analysisState.value =
         AnalysisUiState.Error(
-          message = "لطفاً یک لینک معتبر از پست/ریلز اینستاگرام یا ویدیو/شورتس یوتیوب وارد کنید.",
+          message =
+            "لطفاً یک لینک معتبر از اینستاگرام، یوتیوب، آپارات، تیک‌تاک، X، پینترست یا روبیکا وارد کنید.",
           url = raw,
         )
       return

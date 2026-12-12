@@ -3,6 +3,11 @@ package com.example.domain.model
 enum class MediaPlatform {
   YOUTUBE,
   INSTAGRAM,
+  APARAT,
+  TIKTOK,
+  TWITTER_X,
+  PINTEREST,
+  RUBIKA,
 }
 
 enum class MediaContentType {
@@ -12,6 +17,7 @@ enum class MediaContentType {
   POST,
   CAROUSEL,
   STORY,
+  PIN,
 }
 
 enum class MediaStreamKind {

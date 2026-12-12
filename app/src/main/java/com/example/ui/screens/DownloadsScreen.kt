@@ -74,6 +74,8 @@ import com.example.ui.util.formatFileSize
 @Composable
 fun DownloadsScreen(
   downloads: List<DownloadRecordEntity>,
+  allDownloadsCount: Int,
+  completedDownloadsCount: Int,
   cloudHistoryState: CloudHistoryUiState,
   selectedFilter: DownloadFilter,
   onSelectFilter: (DownloadFilter) -> Unit,
@@ -134,6 +136,24 @@ fun DownloadsScreen(
       }
 
       if (selectedTab == 0) {
+        if (allDownloadsCount > 0) {
+          Spacer(modifier = Modifier.height(10.dp))
+          Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            SummaryStatPill(
+              label = "کل دانلودها",
+              value = "$allDownloadsCount",
+              modifier = Modifier.weight(1f),
+            )
+            SummaryStatPill(
+              label = "تکمیل شده",
+              value = "$completedDownloadsCount",
+              modifier = Modifier.weight(1f),
+            )
+          }
+        }
         Spacer(modifier = Modifier.height(10.dp))
         Row(
           modifier =
@@ -165,6 +185,36 @@ fun DownloadsScreen(
             selected = selectedFilter == DownloadFilter.YOUTUBE,
             tag = "filter_chip_youtube",
             onClick = { onSelectFilter(DownloadFilter.YOUTUBE) },
+          )
+          FilterChipItem(
+            label = "آپارات",
+            selected = selectedFilter == DownloadFilter.APARAT,
+            tag = "filter_chip_aparat",
+            onClick = { onSelectFilter(DownloadFilter.APARAT) },
+          )
+          FilterChipItem(
+            label = "تیک‌تاک",
+            selected = selectedFilter == DownloadFilter.TIKTOK,
+            tag = "filter_chip_tiktok",
+            onClick = { onSelectFilter(DownloadFilter.TIKTOK) },
+          )
+          FilterChipItem(
+            label = "ایکس (X)",
+            selected = selectedFilter == DownloadFilter.TWITTER_X,
+            tag = "filter_chip_twitter_x",
+            onClick = { onSelectFilter(DownloadFilter.TWITTER_X) },
+          )
+          FilterChipItem(
+            label = "پینترست",
+            selected = selectedFilter == DownloadFilter.PINTEREST,
+            tag = "filter_chip_pinterest",
+            onClick = { onSelectFilter(DownloadFilter.PINTEREST) },
+          )
+          FilterChipItem(
+            label = "روبیکا",
+            selected = selectedFilter == DownloadFilter.RUBIKA,
+            tag = "filter_chip_rubika",
+            onClick = { onSelectFilter(DownloadFilter.RUBIKA) },
           )
         }
 
@@ -662,5 +712,31 @@ private fun EmptyStateBox(title: String, subtitle: String, modifier: Modifier = 
       style = MaterialTheme.typography.bodyMedium,
       color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+  }
+}
+
+@Composable
+private fun SummaryStatPill(label: String, value: String, modifier: Modifier = Modifier) {
+  Surface(
+    modifier = modifier,
+    shape = RoundedCornerShape(14.dp),
+    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+  ) {
+    Row(
+      modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+      horizontalArrangement = Arrangement.SpaceBetween,
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Text(
+        text = label,
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+      Text(
+        text = value,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+      )
+    }
   }
 }
