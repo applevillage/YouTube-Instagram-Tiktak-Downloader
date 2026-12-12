@@ -20,7 +20,7 @@ import com.example.domain.model.ExtractedMedia
 import com.example.domain.model.MediaPlatform
 import com.example.domain.model.ParsedMediaUrl
 import com.example.domain.parser.MediaUrlParser
-import com.example.ui.theme.AppFontStyle
+import com.example.ui.theme.AppThemeMode
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -441,7 +441,7 @@ class MainViewModel(
     viewModelScope.launch { prefsRepo.setWifiOnlyDownload(enabled) }
   }
 
-  fun setFontStyle(fontStyle: AppFontStyle) {
-    viewModelScope.launch { prefsRepo.setFontStyle(fontStyle) }
+  fun setThemeMode(themeMode: AppThemeMode) {
+    viewModelScope.launch { prefsRepo.setThemeMode(themeMode) }
   }
 }

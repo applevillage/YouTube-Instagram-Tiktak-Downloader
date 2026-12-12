@@ -67,6 +67,7 @@ import com.example.ui.DownloadFilter
 import com.example.ui.auth.GoogleSignInButton
 import com.example.ui.components.PlatformBadge
 import com.example.ui.components.StudioCard
+import com.example.ui.components.ThemeToggleButton
 import com.example.ui.theme.SuccessGreen
 import com.example.ui.util.formatFileSize
 
@@ -78,6 +79,8 @@ fun DownloadsScreen(
   completedDownloadsCount: Int,
   cloudHistoryState: CloudHistoryUiState,
   selectedFilter: DownloadFilter,
+  isDarkTheme: Boolean,
+  onToggleTheme: () -> Unit,
   onSelectFilter: (DownloadFilter) -> Unit,
   onOpenFile: (DownloadRecordEntity) -> Unit,
   onShareFile: (DownloadRecordEntity) -> Unit,
@@ -100,18 +103,28 @@ fun DownloadsScreen(
           text = "مدیریت دانلودها و سابقه",
           style = MaterialTheme.typography.headlineMedium,
           color = MaterialTheme.colorScheme.onBackground,
+          modifier = Modifier.weight(1f),
         )
-        if (selectedTab == 0 &&
-          downloads.any {
-            it.status == DownloadStatus.COMPLETED || it.status == DownloadStatus.FAILED
-          }
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-          TextButton(
-            onClick = onClearFinished,
-            modifier = Modifier.testTag("clear_finished_button"),
+          if (selectedTab == 0 &&
+            downloads.any {
+              it.status == DownloadStatus.COMPLETED || it.status == DownloadStatus.FAILED
+            }
           ) {
-            Text("پاک‌سازی لیست")
+            TextButton(
+              onClick = onClearFinished,
+              modifier = Modifier.testTag("clear_finished_button"),
+            ) {
+              Text("پاک‌سازی")
+            }
           }
+          ThemeToggleButton(
+            isDarkTheme = isDarkTheme,
+            onToggle = onToggleTheme,
+          )
         }
       }
 

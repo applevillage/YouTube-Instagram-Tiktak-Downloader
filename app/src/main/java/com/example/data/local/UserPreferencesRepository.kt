@@ -7,7 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import com.example.ui.theme.AppFontStyle
+import com.example.ui.theme.AppThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -17,7 +17,7 @@ data class UserPreferences(
   val autoClipboardDetect: Boolean = true,
   val autoAnalyzeOnShare: Boolean = true,
   val wifiOnlyDownload: Boolean = false,
-  val fontStyle: AppFontStyle = AppFontStyle.VAZIR_AND_SANS,
+  val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
 )
 
 class UserPreferencesRepository(private val context: Context) {
@@ -26,19 +26,19 @@ class UserPreferencesRepository(private val context: Context) {
     val AUTO_CLIPBOARD = booleanPreferencesKey("auto_clipboard_detect")
     val AUTO_ANALYZE_SHARE = booleanPreferencesKey("auto_analyze_share")
     val WIFI_ONLY = booleanPreferencesKey("wifi_only_download")
-    val FONT_STYLE = stringPreferencesKey("app_font_style")
+    val THEME_MODE = stringPreferencesKey("app_theme_mode")
   }
 
   val preferencesFlow: Flow<UserPreferences> =
     context.dataStore.data.map { prefs ->
-      val fontName = prefs[Keys.FONT_STYLE]
-      val fontStyle =
-        AppFontStyle.entries.firstOrNull { it.name == fontName } ?: AppFontStyle.VAZIR_AND_SANS
+      val themeName = prefs[Keys.THEME_MODE]
+      val themeMode =
+        AppThemeMode.entries.firstOrNull { it.name == themeName } ?: AppThemeMode.SYSTEM
       UserPreferences(
         autoClipboardDetect = prefs[Keys.AUTO_CLIPBOARD] ?: true,
         autoAnalyzeOnShare = prefs[Keys.AUTO_ANALYZE_SHARE] ?: true,
         wifiOnlyDownload = prefs[Keys.WIFI_ONLY] ?: false,
-        fontStyle = fontStyle,
+        themeMode = themeMode,
       )
     }
 
@@ -54,7 +54,7 @@ class UserPreferencesRepository(private val context: Context) {
     context.dataStore.edit { it[Keys.WIFI_ONLY] = enabled }
   }
 
-  suspend fun setFontStyle(fontStyle: AppFontStyle) {
-    context.dataStore.edit { it[Keys.FONT_STYLE] = fontStyle.name }
+  suspend fun setThemeMode(themeMode: AppThemeMode) {
+    context.dataStore.edit { it[Keys.THEME_MODE] = themeMode.name }
   }
 }

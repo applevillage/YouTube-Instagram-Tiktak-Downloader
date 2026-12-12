@@ -1,7 +1,6 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -26,11 +24,9 @@ import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudQueue
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.FontDownload
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Wifi
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -58,7 +54,7 @@ import com.example.data.local.UserPreferences
 import com.example.ui.auth.GoogleSignInButton
 import com.example.ui.components.DrUnlockStudioCard
 import com.example.ui.components.StudioCard
-import com.example.ui.theme.AppFontStyle
+import com.example.ui.components.ThemeToggleButton
 
 @Composable
 fun SettingsScreen(
@@ -67,10 +63,11 @@ fun SettingsScreen(
   userEmail: String?,
   userPhotoUrl: String?,
   preferences: UserPreferences,
+  isDarkTheme: Boolean,
+  onToggleTheme: () -> Unit,
   onToggleAutoClipboard: (Boolean) -> Unit,
   onToggleAutoShare: (Boolean) -> Unit,
   onToggleWifiOnly: (Boolean) -> Unit,
-  onSelectFontStyle: (AppFontStyle) -> Unit,
   onSignOutClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -81,11 +78,22 @@ fun SettingsScreen(
       verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
       item {
-        Text(
-          text = "حساب کاربری و تنظیمات",
-          style = MaterialTheme.typography.headlineMedium,
-          color = MaterialTheme.colorScheme.onBackground,
-        )
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+          Text(
+            text = "حساب کاربری و تنظیمات",
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.weight(1f),
+          )
+          ThemeToggleButton(
+            isDarkTheme = isDarkTheme,
+            onToggle = onToggleTheme,
+          )
+        }
       }
 
       item {
@@ -136,13 +144,6 @@ fun SettingsScreen(
             )
           }
         }
-      }
-
-      item {
-        FontSelectionCard(
-          selectedFontStyle = preferences.fontStyle,
-          onSelectFontStyle = onSelectFontStyle,
-        )
       }
 
       item {
@@ -378,75 +379,6 @@ private fun AccountProfileCard(
         )
         Spacer(modifier = Modifier.width(6.dp))
         Text("خروج از حساب کاربری", color = MaterialTheme.colorScheme.error)
-      }
-    }
-  }
-}
-
-@Composable
-private fun FontSelectionCard(
-  selectedFontStyle: AppFontStyle,
-  onSelectFontStyle: (AppFontStyle) -> Unit,
-) {
-  StudioCard {
-    Column(
-      modifier = Modifier.fillMaxWidth().padding(16.dp),
-      verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-      Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-      ) {
-        Box(
-          modifier =
-            Modifier.size(38.dp)
-              .clip(RoundedCornerShape(12.dp))
-              .background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.14f)),
-          contentAlignment = Alignment.Center,
-        ) {
-          Icon(
-            imageVector = Icons.Rounded.FontDownload,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.secondary,
-            modifier = Modifier.size(20.dp),
-          )
-        }
-        Column {
-          Text(
-            text = "فونت نرم‌افزار",
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurface,
-          )
-          Text(
-            text = "ترکیب فونت وزیرمتن و سنس مدرن فارسی",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
-        }
-      }
-
-      Row(
-        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-      ) {
-        FilterChip(
-          selected = selectedFontStyle == AppFontStyle.VAZIR_AND_SANS,
-          onClick = { onSelectFontStyle(AppFontStyle.VAZIR_AND_SANS) },
-          label = { Text("ترکیب وزیر و سنس") },
-          modifier = Modifier.testTag("font_chip_combined"),
-        )
-        FilterChip(
-          selected = selectedFontStyle == AppFontStyle.VAZIR_ONLY,
-          onClick = { onSelectFontStyle(AppFontStyle.VAZIR_ONLY) },
-          label = { Text("فقط وزیرمتن") },
-          modifier = Modifier.testTag("font_chip_vazir"),
-        )
-        FilterChip(
-          selected = selectedFontStyle == AppFontStyle.SANS_ONLY,
-          onClick = { onSelectFontStyle(AppFontStyle.SANS_ONLY) },
-          label = { Text("سنس مدرن") },
-          modifier = Modifier.testTag("font_chip_sans"),
-        )
       }
     }
   }

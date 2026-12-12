@@ -36,7 +36,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.ContentCopy
@@ -58,6 +57,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -79,7 +79,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -101,6 +100,7 @@ import com.example.ui.AutoDetectBanner
 import com.example.ui.components.DrUnlockStudioCard
 import com.example.ui.components.PlatformBadge
 import com.example.ui.components.StudioCard
+import com.example.ui.components.ThemeToggleButton
 import com.example.ui.theme.SuccessGreen
 import com.example.ui.util.formatDuration
 import com.example.ui.util.formatFileSize
@@ -111,6 +111,8 @@ fun HomeScreen(
   analysisState: AnalysisUiState,
   activeBanner: AutoDetectBanner?,
   autoClipboardEnabled: Boolean,
+  isDarkTheme: Boolean,
+  onToggleTheme: () -> Unit,
   downloads: List<DownloadRecordEntity>,
   onUrlChange: (String) -> Unit,
   onClearUrl: () -> Unit,
@@ -135,6 +137,8 @@ fun HomeScreen(
         StudioHeaderBanner(
           autoClipboardEnabled = autoClipboardEnabled,
           compact = analysisState !is AnalysisUiState.Idle,
+          isDarkTheme = isDarkTheme,
+          onToggleTheme = onToggleTheme,
         )
       }
 
@@ -212,7 +216,12 @@ fun HomeScreen(
 }
 
 @Composable
-private fun StudioHeaderBanner(autoClipboardEnabled: Boolean, compact: Boolean) {
+private fun StudioHeaderBanner(
+  autoClipboardEnabled: Boolean,
+  compact: Boolean,
+  isDarkTheme: Boolean,
+  onToggleTheme: () -> Unit,
+) {
   StudioCard(
     shape = MaterialTheme.shapes.extraLarge,
     highlighted = true,
@@ -259,18 +268,12 @@ private fun StudioHeaderBanner(autoClipboardEnabled: Boolean, compact: Boolean) 
               color = Color(0xFFD5DCF0),
             )
           }
-          Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.24f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)),
-          ) {
-            Icon(
-              imageVector = Icons.Rounded.AutoAwesome,
-              contentDescription = "هوشمند",
-              tint = MaterialTheme.colorScheme.primary,
-              modifier = Modifier.padding(10.dp).size(22.dp),
-            )
-          }
+          Spacer(modifier = Modifier.width(8.dp))
+          ThemeToggleButton(
+            isDarkTheme = isDarkTheme,
+            onToggle = onToggleTheme,
+            onBanner = true,
+          )
         }
 
         if (!compact) {
@@ -422,7 +425,7 @@ private fun UrlInputCard(
             }
           },
           singleLine = true,
-          textStyle = TextStyle(textDirection = TextDirection.Ltr),
+          textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Ltr),
           keyboardOptions =
             KeyboardOptions(
               keyboardType = KeyboardType.Uri,

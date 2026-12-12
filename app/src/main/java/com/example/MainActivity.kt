@@ -3,10 +3,17 @@ package com.example
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -70,13 +77,16 @@ import com.example.ui.UiEvent
 import com.example.ui.auth.attemptAutoSignIn
 import com.example.ui.auth.authStateFlow
 import com.example.ui.auth.signOutFromGoogle
+import com.example.ui.components.StudioLaunchOverlay
 import com.example.ui.navigation.DownloadsRoute
 import com.example.ui.navigation.HomeRoute
 import com.example.ui.navigation.SettingsRoute
 import com.example.ui.screens.DownloadsScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.SettingsScreen
+import com.example.ui.theme.AppThemeMode
 import com.example.ui.theme.DrDownloaderTheme
+import com.example.ui.theme.isEffectiveDarkTheme
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.auth
@@ -96,6 +106,8 @@ class MainActivity : ComponentActivity() {
       val appPrefsRepo = remember { UserPreferencesRepository(applicationContext) }
       val rootPreferences by
         appPrefsRepo.preferencesFlow.collectAsStateWithLifecycle(initialValue = UserPreferences())
+      val isDarkTheme = isEffectiveDarkTheme(rootPreferences.themeMode)
+      var showLaunchSplash by remember { mutableStateOf(pendingShareText.isNullOrBlank()) }
       val currentUser by
         Firebase.auth
           .authStateFlow()
@@ -104,6 +116,23 @@ class MainActivity : ComponentActivity() {
       val context = LocalContext.current
       val scope = rememberCoroutineScope()
       val credentialManager = remember { CredentialManager.create(context) }
+
+      val effectiveDarkSystemBars = isDarkTheme || showLaunchSplash
+      LaunchedEffect(effectiveDarkSystemBars) {
+        if (effectiveDarkSystemBars) {
+          enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
+          )
+        } else {
+          enableEdgeToEdge(
+            statusBarStyle =
+              SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT),
+            navigationBarStyle =
+              SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT),
+          )
+        }
+      }
 
       LaunchedEffect(Unit) {
         attemptAutoSignIn(
@@ -115,18 +144,30 @@ class MainActivity : ComponentActivity() {
         )
       }
 
-      DrDownloaderTheme(fontStyle = rootPreferences.fontStyle) {
+      DrDownloaderTheme(darkTheme = isDarkTheme) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-          val sessionKey = currentUser?.uid ?: "guest"
-          key(sessionKey) {
-            AppSessionContent(
-              user = currentUser,
-              prefsRepo = appPrefsRepo,
-              pendingShareText = pendingShareText,
-              onConsumePendingShare = { pendingShareText = null },
-              focusTriggerCount = focusTriggerCount,
-              readClipboard = { readClipboardText() },
-            )
+          Box(modifier = Modifier.fillMaxSize()) {
+            val sessionKey = currentUser?.uid ?: "guest"
+            key(sessionKey) {
+              AppSessionContent(
+                user = currentUser,
+                prefsRepo = appPrefsRepo,
+                isDarkTheme = isDarkTheme,
+                pendingShareText = pendingShareText,
+                onConsumePendingShare = { pendingShareText = null },
+                focusTriggerCount = focusTriggerCount,
+                readClipboard = { readClipboardText() },
+              )
+            }
+
+            AnimatedVisibility(
+              visible = showLaunchSplash && pendingShareText.isNullOrBlank(),
+              exit =
+                fadeOut(animationSpec = tween(durationMillis = 420)) +
+                  scaleOut(targetScale = 1.04f, animationSpec = tween(durationMillis = 420)),
+            ) {
+              StudioLaunchOverlay(onFinished = { showLaunchSplash = false })
+            }
           }
         }
       }
@@ -180,6 +221,7 @@ private data class NavTabItem(
 private fun AppSessionContent(
   user: FirebaseUser?,
   prefsRepo: UserPreferencesRepository,
+  isDarkTheme: Boolean,
   pendingShareText: String?,
   onConsumePendingShare: () -> Unit,
   focusTriggerCount: Int,
@@ -231,6 +273,7 @@ private fun AppSessionContent(
   DrDownloaderApp(
     user = user,
     viewModel = viewModel,
+    isDarkTheme = isDarkTheme,
     readClipboard = readClipboard,
   )
 }
@@ -239,6 +282,7 @@ private fun AppSessionContent(
 fun DrDownloaderApp(
   user: FirebaseUser?,
   viewModel: MainViewModel,
+  isDarkTheme: Boolean,
   readClipboard: () -> String?,
 ) {
   val context = LocalContext.current
@@ -402,6 +446,10 @@ fun DrDownloaderApp(
           }
         }
 
+        val toggleTheme: () -> Unit = {
+          viewModel.setThemeMode(if (isDarkTheme) AppThemeMode.LIGHT else AppThemeMode.DARK)
+        }
+
         NavHost(
           navController = navController,
           startDestination = HomeRoute,
@@ -413,6 +461,8 @@ fun DrDownloaderApp(
               analysisState = analysisState,
               activeBanner = activeBanner,
               autoClipboardEnabled = preferences.autoClipboardDetect,
+              isDarkTheme = isDarkTheme,
+              onToggleTheme = toggleTheme,
               downloads = allDownloads,
               onUrlChange = viewModel::onUrlInputChange,
               onClearUrl = viewModel::onClearInput,
@@ -433,6 +483,8 @@ fun DrDownloaderApp(
                 allDownloads.count { it.status == DownloadStatus.COMPLETED },
               cloudHistoryState = cloudHistoryState,
               selectedFilter = selectedFilter,
+              isDarkTheme = isDarkTheme,
+              onToggleTheme = toggleTheme,
               onSelectFilter = viewModel::onSelectFilter,
               onOpenFile = viewModel::onOpenFile,
               onShareFile = viewModel::onShareFile,
@@ -453,10 +505,11 @@ fun DrDownloaderApp(
               userEmail = user?.email,
               userPhotoUrl = user?.photoUrl?.toString(),
               preferences = preferences,
+              isDarkTheme = isDarkTheme,
+              onToggleTheme = toggleTheme,
               onToggleAutoClipboard = viewModel::setAutoClipboardDetect,
               onToggleAutoShare = viewModel::setAutoAnalyzeOnShare,
               onToggleWifiOnly = viewModel::setWifiOnlyDownload,
-              onSelectFontStyle = viewModel::setFontStyle,
               onSignOutClick = {
                 signOutFromGoogle(credentialManager = credentialManager, scope = scope)
               },

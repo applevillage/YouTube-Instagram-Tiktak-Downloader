@@ -9,6 +9,12 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 
+enum class AppThemeMode {
+  SYSTEM,
+  DARK,
+  LIGHT,
+}
+
 private val DarkColorScheme =
   darkColorScheme(
     primary = CoralPrimaryDark,
@@ -63,16 +69,23 @@ val AppShapes =
   )
 
 @Composable
+fun isEffectiveDarkTheme(themeMode: AppThemeMode): Boolean =
+  when (themeMode) {
+    AppThemeMode.DARK -> true
+    AppThemeMode.LIGHT -> false
+    AppThemeMode.SYSTEM -> isSystemInDarkTheme()
+  }
+
+@Composable
 fun DrDownloaderTheme(
   darkTheme: Boolean = isSystemInDarkTheme(),
-  fontStyle: AppFontStyle = AppFontStyle.VAZIR_AND_SANS,
   content: @Composable () -> Unit,
 ) {
   val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
 
   MaterialTheme(
     colorScheme = colorScheme,
-    typography = buildAppTypography(fontStyle),
+    typography = AppTypography,
     shapes = AppShapes,
     content = content,
   )
