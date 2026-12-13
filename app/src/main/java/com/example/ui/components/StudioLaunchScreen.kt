@@ -13,6 +13,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,24 +69,33 @@ fun StudioLaunchOverlay(
   modifier: Modifier = Modifier,
 ) {
   var revealed by remember { mutableStateOf(false) }
-  var progressTarget by remember { mutableStateOf(0.08f) }
+  var progressTarget by remember { mutableStateOf(0.06f) }
+  var canTapSkip by remember { mutableStateOf(false) }
+  var finishedOnce by remember { mutableStateOf(false) }
+
+  val completeLaunch = {
+    if (!finishedOnce) {
+      finishedOnce = true
+      onFinished()
+    }
+  }
 
   val animatedProgress by
     animateFloatAsState(
       targetValue = progressTarget,
-      animationSpec = tween(durationMillis = 1050, easing = FastOutSlowInEasing),
+      animationSpec = tween(durationMillis = 3300, easing = FastOutSlowInEasing),
       label = "launch_progress",
     )
   val contentAlpha by
     animateFloatAsState(
       targetValue = if (revealed) 1f else 0f,
-      animationSpec = tween(durationMillis = 420),
+      animationSpec = tween(durationMillis = 550),
       label = "launch_alpha",
     )
   val emblemScale by
     animateFloatAsState(
       targetValue = if (revealed) 1f else 0.84f,
-      animationSpec = tween(durationMillis = 520, easing = FastOutSlowInEasing),
+      animationSpec = tween(durationMillis = 600, easing = FastOutSlowInEasing),
       label = "emblem_scale",
     )
 
@@ -114,15 +125,17 @@ fun StudioLaunchOverlay(
 
   LaunchedEffect(Unit) {
     revealed = true
-    delay(80L)
+    delay(150L)
     progressTarget = 1f
-    delay(1220L)
-    onFinished()
+    delay(1000L)
+    canTapSkip = true
+    delay(2650L)
+    completeLaunch()
   }
 
   val coralAccent = Color(0xFFFF4766)
   val cyanAccent = Color(0xFF00D2B8)
-  val deepBgTop = Color(0xFF141726)
+  val deepBgTop = Color(0xFF181F31)
   val deepBgMid = Color(0xFF0D101B)
   val deepBgBottom = Color(0xFF090B14)
 
@@ -131,6 +144,12 @@ fun StudioLaunchOverlay(
       modifier
         .fillMaxSize()
         .background(Brush.verticalGradient(listOf(deepBgTop, deepBgMid, deepBgBottom)))
+        .clickable(
+          enabled = canTapSkip,
+          interactionSource = remember { MutableInteractionSource() },
+          indication = null,
+          onClick = completeLaunch,
+        )
         .statusBarsPadding()
         .navigationBarsPadding()
         .padding(horizontal = 24.dp, vertical = 20.dp),
@@ -231,20 +250,20 @@ fun StudioLaunchOverlay(
             .size(116.dp)
             .scale(emblemScale * pulseScale)
             .clip(RoundedCornerShape(30.dp))
-            .background(Color(0xFF141726))
+            .background(Color(0xFF181F31))
             .border(
               width = 1.6.dp,
               brush = Brush.linearGradient(listOf(coralAccent, cyanAccent)),
               shape = RoundedCornerShape(30.dp),
             )
-            .padding(14.dp),
+            .padding(6.dp),
         contentAlignment = Alignment.Center,
       ) {
         Image(
-          painter = painterResource(id = R.drawable.img_icon_fg_1797108401787),
+          painter = painterResource(id = R.drawable.dr_downloader_icon_fg_1797116558654),
           contentDescription = "دکتر دانلودر",
           contentScale = ContentScale.Crop,
-          modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(20.dp)),
+          modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(24.dp)),
         )
       }
 

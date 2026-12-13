@@ -1,9 +1,14 @@
 package com.example.ui
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.ai.AiChatMessage
+import com.example.ai.AiChatStatus
+import com.example.ai.AiCreatorAssistant
+import com.example.ai.AiSpeedMode
 import com.example.data.cloud.CloudHistoryItem
 import com.example.data.cloud.CloudHistoryRepository
 import com.example.data.download.SystemDownloadRepository
@@ -21,6 +26,8 @@ import com.example.domain.model.MediaPlatform
 import com.example.domain.model.ParsedMediaUrl
 import com.example.domain.parser.MediaUrlParser
 import com.example.ui.theme.AppThemeMode
+import com.google.firebase.ai.type.Content
+import com.google.firebase.ai.type.content
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -193,8 +200,30 @@ class MainViewModel(
         )
     }
 
+  private val aiAssistant = AiCreatorAssistant()
+  private val aiContentHistory = mutableListOf<Content>()
+
+  private val _isAiSheetOpen = MutableStateFlow(false)
+  val isAiSheetOpen: StateFlow<Boolean> = _isAiSheetOpen.asStateFlow()
+
+  private val _aiMessages = MutableStateFlow<List<AiChatMessage>>(emptyList())
+  val aiMessages: StateFlow<List<AiChatMessage>> = _aiMessages.asStateFlow()
+
+  private val _aiStatus = MutableStateFlow<AiChatStatus>(AiChatStatus.Idle)
+  val aiStatus: StateFlow<AiChatStatus> = _aiStatus.asStateFlow()
+
+  private val _aiSpeedMode = MutableStateFlow(AiSpeedMode.PRO_SMART)
+  val aiSpeedMode: StateFlow<AiSpeedMode> = _aiSpeedMode.asStateFlow()
+
+  private val _aiContextTitle = MutableStateFlow<String?>(null)
+  val aiContextTitle: StateFlow<String?> = _aiContextTitle.asStateFlow()
+
+  private val _aiContextPlatform = MutableStateFlow<MediaPlatform?>(null)
+  val aiContextPlatform: StateFlow<MediaPlatform?> = _aiContextPlatform.asStateFlow()
+
   private var lastAutoDetectedUrl: String? = null
   private var analysisJob: Job? = null
+  private var aiChatJob: Job? = null
 
   init {
     if (!currentUserId.isNullOrBlank() && cloudRepo != null) {
@@ -443,5 +472,88 @@ class MainViewModel(
 
   fun setThemeMode(themeMode: AppThemeMode) {
     viewModelScope.launch { prefsRepo.setThemeMode(themeMode) }
+  }
+
+  fun openAiAssistant(contextTitle: String? = null, platform: MediaPlatform? = null) {
+    _aiContextTitle.value = contextTitle?.takeIf { it.isNotBlank() }
+    _aiContextPlatform.value = platform
+    _isAiSheetOpen.value = true
+  }
+
+  fun closeAiAssistant() {
+    _isAiSheetOpen.value = false
+  }
+
+  fun setAiSpeedMode(mode: AiSpeedMode) {
+    _aiSpeedMode.value = mode
+  }
+
+  fun clearAiChat() {
+    aiChatJob?.cancel()
+    aiChatJob = null
+    aiContentHistory.clear()
+    _aiMessages.value = emptyList()
+    _aiStatus.value = AiChatStatus.Idle
+  }
+
+  fun sendAiMessage(userText: String, userImage: Bitmap?) {
+    val cleanText = userText.trim()
+    if (cleanText.isEmpty() && userImage == null) return
+    val currentStatus = _aiStatus.value
+    if (currentStatus is AiChatStatus.Loading || currentStatus is AiChatStatus.Streaming) return
+
+    val finalText =
+      cleanText.ifEmpty { "این تصویر را تحلیل کن و یک کپشن جذاب به همراه هشتگ فارسی پیشنهاد بده." }
+    val userMsg = AiChatMessage(isUser = true, text = finalText, attachedImage = userImage)
+    _aiMessages.value = _aiMessages.value + userMsg
+    _aiStatus.value = AiChatStatus.Loading
+
+    val historySnapshot = aiContentHistory.toList()
+    val mode = _aiSpeedMode.value
+    val activeTitle = _aiContextTitle.value
+    val activePlatform = _aiContextPlatform.value
+    val promptWithContext =
+      if (aiContentHistory.isEmpty() && !activeTitle.isNullOrBlank()) {
+        val platformName =
+          when (activePlatform) {
+            MediaPlatform.YOUTUBE -> "یوتیوب"
+            MediaPlatform.INSTAGRAM -> "اینستاگرام"
+            MediaPlatform.APARAT -> "آپارات"
+            MediaPlatform.TIKTOK -> "تیک‌تاک"
+            MediaPlatform.TWITTER_X -> "X"
+            MediaPlatform.PINTEREST -> "پینترست"
+            MediaPlatform.RUBIKA -> "روبیکا"
+            null -> null
+          }
+        val platformLabel = platformName?.let { " در $it" }.orEmpty()
+        "[زمینه محتوا$platformLabel: $activeTitle]\n\n$finalText"
+      } else {
+        finalText
+      }
+
+    aiChatJob?.cancel()
+    aiChatJob =
+      viewModelScope.launch {
+        try {
+          val userContent = aiAssistant.buildUserContent(promptWithContext, userImage)
+          val reply =
+            aiAssistant.streamReply(
+              history = historySnapshot,
+              userContent = userContent,
+              speedMode = mode,
+              onLoadingStart = { _aiStatus.value = AiChatStatus.Loading },
+              onStreamChunk = { partial -> _aiStatus.value = AiChatStatus.Streaming(partial) },
+            )
+          aiContentHistory.add(userContent)
+          aiContentHistory.add(content("model") { text(reply) })
+          _aiMessages.value = _aiMessages.value + AiChatMessage(isUser = false, text = reply)
+          _aiStatus.value = AiChatStatus.Idle
+        } catch (e: CancellationException) {
+          throw e
+        } catch (e: Exception) {
+          Log.w("MainVM", "AI assistant reply failed", e)
+          _aiStatus.value = AiChatStatus.Error(AiCreatorAssistant.formatAiError(e))
+        }
+      }
   }
 }

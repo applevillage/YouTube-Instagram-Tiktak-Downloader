@@ -68,6 +68,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.ai.configureAppCheck
 import com.example.data.cloud.CloudHistoryRepository
 import com.example.data.local.UserPreferences
 import com.example.data.local.UserPreferencesRepository
@@ -77,6 +78,7 @@ import com.example.ui.UiEvent
 import com.example.ui.auth.attemptAutoSignIn
 import com.example.ui.auth.authStateFlow
 import com.example.ui.auth.signOutFromGoogle
+import com.example.ui.components.AiAssistantSheet
 import com.example.ui.components.StudioLaunchOverlay
 import com.example.ui.navigation.DownloadsRoute
 import com.example.ui.navigation.HomeRoute
@@ -99,6 +101,7 @@ class MainActivity : ComponentActivity() {
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
+    configureAppCheck(this, intent)
     enableEdgeToEdge()
     extractIncomingIntent(intent)
 
@@ -300,6 +303,13 @@ fun DrDownloaderApp(
   val selectedFilter by viewModel.selectedFilter.collectAsStateWithLifecycle()
   val preferences by viewModel.preferences.collectAsStateWithLifecycle()
 
+  val isAiSheetOpen by viewModel.isAiSheetOpen.collectAsStateWithLifecycle()
+  val aiMessages by viewModel.aiMessages.collectAsStateWithLifecycle()
+  val aiStatus by viewModel.aiStatus.collectAsStateWithLifecycle()
+  val aiSpeedMode by viewModel.aiSpeedMode.collectAsStateWithLifecycle()
+  val aiContextTitle by viewModel.aiContextTitle.collectAsStateWithLifecycle()
+  val aiContextPlatform by viewModel.aiContextPlatform.collectAsStateWithLifecycle()
+
   val activeDownloadCount =
     allDownloads.count {
       it.status == DownloadStatus.QUEUED ||
@@ -472,6 +482,7 @@ fun DrDownloaderApp(
               onDismissBanner = viewModel::dismissBanner,
               onDownloadOptionClick = viewModel::onStartDownload,
               onOpenExistingRecord = viewModel::onOpenFile,
+              onOpenAiAssistant = viewModel::openAiAssistant,
             )
           }
 
@@ -517,6 +528,20 @@ fun DrDownloaderApp(
           }
         }
       }
+    }
+
+    if (isAiSheetOpen) {
+      AiAssistantSheet(
+        messages = aiMessages,
+        status = aiStatus,
+        speedMode = aiSpeedMode,
+        contextTitle = aiContextTitle,
+        contextPlatform = aiContextPlatform,
+        onSelectSpeedMode = viewModel::setAiSpeedMode,
+        onSendMessage = viewModel::sendAiMessage,
+        onClearChat = viewModel::clearAiChat,
+        onDismiss = viewModel::closeAiAssistant,
+      )
     }
   }
 }

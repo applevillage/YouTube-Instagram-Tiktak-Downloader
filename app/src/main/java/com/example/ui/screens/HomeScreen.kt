@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -36,6 +37,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.ContentCopy
@@ -122,6 +124,7 @@ fun HomeScreen(
   onDismissBanner: () -> Unit,
   onDownloadOptionClick: (ExtractedMedia, DownloadOption) -> Unit,
   onOpenExistingRecord: (DownloadRecordEntity) -> Unit,
+  onOpenAiAssistant: (title: String?, platform: MediaPlatform?) -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val context = LocalContext.current
@@ -139,6 +142,7 @@ fun HomeScreen(
           compact = analysisState !is AnalysisUiState.Idle,
           isDarkTheme = isDarkTheme,
           onToggleTheme = onToggleTheme,
+          onOpenAiClick = { onOpenAiAssistant(null, null) },
         )
       }
 
@@ -205,6 +209,9 @@ fun HomeScreen(
               downloads = downloads,
               onDownloadOption = { opt -> onDownloadOptionClick(analysisState.media, opt) },
               onOpenExisting = onOpenExistingRecord,
+              onOpenAiForMedia = {
+                onOpenAiAssistant(analysisState.media.title, analysisState.media.platform)
+              },
             )
           }
         }
@@ -221,22 +228,22 @@ private fun StudioHeaderBanner(
   compact: Boolean,
   isDarkTheme: Boolean,
   onToggleTheme: () -> Unit,
+  onOpenAiClick: () -> Unit,
 ) {
   StudioCard(
     shape = MaterialTheme.shapes.extraLarge,
     highlighted = true,
   ) {
-    Box(modifier = Modifier.fillMaxWidth()) {
+    Box(modifier = Modifier.fillMaxWidth().heightIn(min = if (compact) 112.dp else 158.dp)) {
       Image(
         painter = painterResource(id = R.drawable.img_media_hero_1797108402513),
         contentDescription = null,
         contentScale = ContentScale.Crop,
-        modifier = Modifier.fillMaxWidth().height(if (compact) 112.dp else 158.dp),
+        modifier = Modifier.matchParentSize(),
       )
       Box(
         modifier =
-          Modifier.fillMaxWidth()
-            .height(if (compact) 112.dp else 158.dp)
+          Modifier.matchParentSize()
             .background(
               Brush.verticalGradient(
                 listOf(
@@ -276,11 +283,38 @@ private fun StudioHeaderBanner(
           )
         }
 
-        if (!compact) {
-          Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        Row(
+          modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          Surface(
+            onClick = onOpenAiClick,
+            shape = RoundedCornerShape(50),
+            color = Color(0xCC1E2646),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.8f)),
+            modifier = Modifier.minimumInteractiveComponentSize().testTag("open_ai_assistant_button"),
           ) {
+            Row(
+              modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+              Icon(
+                imageVector = Icons.Rounded.AutoAwesome,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.secondary,
+                modifier = Modifier.size(15.dp),
+              )
+              Text(
+                text = "دستیار هوشمند AI",
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.White,
+              )
+            }
+          }
+
+          if (!compact) {
             StatusPill(
               icon = Icons.Rounded.ContentPaste,
               text = if (autoClipboardEnabled) "کلیپ‌بورد خودکار فعال" else "کلیپ‌بورد دستی",
@@ -609,6 +643,7 @@ private fun ExtractedMediaOptionsCard(
   downloads: List<DownloadRecordEntity>,
   onDownloadOption: (DownloadOption) -> Unit,
   onOpenExisting: (DownloadRecordEntity) -> Unit,
+  onOpenAiForMedia: () -> Unit,
 ) {
   val durationText = formatDuration(media.durationSeconds)
   val videoMuxed = media.options.filter { it.kind == MediaStreamKind.VIDEO_WITH_AUDIO }
@@ -725,6 +760,23 @@ private fun ExtractedMediaOptionsCard(
               modifier = Modifier.size(20.dp),
             )
           }
+        }
+
+        FilledTonalButton(
+          onClick = onOpenAiForMedia,
+          modifier =
+            Modifier.fillMaxWidth()
+              .minimumInteractiveComponentSize()
+              .testTag("open_ai_for_media_button"),
+          shape = MaterialTheme.shapes.medium,
+        ) {
+          Icon(
+            imageVector = Icons.Rounded.AutoAwesome,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+          )
+          Spacer(modifier = Modifier.width(8.dp))
+          Text("ساخت کپشن، هشتگ و استوری‌بورد AI")
         }
 
         HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))

@@ -48,6 +48,20 @@ class ExampleUnitTest {
     assertNotNull(post)
     assertEquals(MediaPlatform.INSTAGRAM, post?.platform)
     assertEquals(MediaContentType.POST, post?.contentType)
+
+    val userReel =
+      MediaUrlParser.extractFirstSupportedUrl("https://www.instagram.com/nasa/reel/CxOWiQNP2MO/")
+    assertNotNull(userReel)
+    assertEquals(MediaPlatform.INSTAGRAM, userReel?.platform)
+    assertEquals(MediaContentType.REEL, userReel?.contentType)
+    assertEquals("CxOWiQNP2MO", userReel?.mediaId)
+
+    val shareReel =
+      MediaUrlParser.extractFirstSupportedUrl("https://www.instagram.com/share/reel/BA12345xyz/")
+    assertNotNull(shareReel)
+    assertEquals(MediaPlatform.INSTAGRAM, shareReel?.platform)
+    assertEquals(MediaContentType.REEL, shareReel?.contentType)
+    assertEquals("https://www.instagram.com/share/reel/BA12345xyz/", shareReel?.normalizedUrl)
   }
 
   @Test
@@ -58,6 +72,12 @@ class ExampleUnitTest {
     assertEquals(MediaPlatform.APARAT, aparat?.platform)
     assertEquals(MediaContentType.VIDEO, aparat?.contentType)
     assertEquals("https://www.aparat.com/v/xYz12Ab", aparat?.normalizedUrl)
+
+    val aparatEmbed =
+      MediaUrlParser.extractFirstSupportedUrl("https://www.aparat.com/video/video/embed/videohash/epld2w7/vt/frame")
+    assertNotNull(aparatEmbed)
+    assertEquals(MediaPlatform.APARAT, aparatEmbed?.platform)
+    assertEquals("epld2w7", aparatEmbed?.mediaId)
   }
 
   @Test
@@ -69,6 +89,14 @@ class ExampleUnitTest {
     assertNotNull(full)
     assertEquals(MediaPlatform.TIKTOK, full?.platform)
     assertEquals("7345678901234567890", full?.mediaId)
+
+    val photoPost =
+      MediaUrlParser.extractFirstSupportedUrl(
+        "https://www.tiktok.com/@creator/photo/7345678901234567890"
+      )
+    assertNotNull(photoPost)
+    assertEquals(MediaPlatform.TIKTOK, photoPost?.platform)
+    assertEquals(MediaContentType.CAROUSEL, photoPost?.contentType)
 
     val shortUrl = MediaUrlParser.extractFirstSupportedUrl("https://vm.tiktok.com/ZM6abcXYZ/")
     assertNotNull(shortUrl)
@@ -108,6 +136,18 @@ class ExampleUnitTest {
     assertEquals(MediaContentType.POST, rubika?.contentType)
     assertEquals("CVUDNefVvB", rubika?.mediaId)
     assertEquals("https://rubika.ir/post/CVUDNefVvB", rubika?.normalizedUrl)
+
+    val rubino =
+      MediaUrlParser.extractFirstSupportedUrl("https://rubino.ir/post/AbCd1234Ef")
+    assertNotNull(rubino)
+    assertEquals(MediaPlatform.RUBIKA, rubino?.platform)
+    assertEquals("AbCd1234Ef", rubino?.mediaId)
+
+    val channelPost =
+      MediaUrlParser.extractFirstSupportedUrl("https://rubika.ir/my_channel/4582")
+    assertNotNull(channelPost)
+    assertEquals(MediaPlatform.RUBIKA, channelPost?.platform)
+    assertEquals("my_channel_4582", channelPost?.mediaId)
   }
 
   @Test

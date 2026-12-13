@@ -75,7 +75,9 @@ object MediaUrlParser {
       host == "m.twitter.com" ||
       host == "fxtwitter.com" ||
       host == "vxtwitter.com" ||
-      host == "fixupx.com"
+      host == "fixvx.com" ||
+      host == "fixupx.com" ||
+      host == "twittpr.com"
   }
 
   private fun isPinterestHost(host: String): Boolean {
@@ -86,7 +88,11 @@ object MediaUrlParser {
   }
 
   private fun isRubikaHost(host: String): Boolean {
-    return host == "rubika.ir" || host == "m.rubika.ir" || host == "rubino.ir"
+    return host == "rubika.ir" ||
+      host == "m.rubika.ir" ||
+      host == "web.rubika.ir" ||
+      host == "rubino.ir" ||
+      host == "m.rubino.ir"
   }
 
   private fun parseYouTubeUri(rawUrl: String, uri: URI, host: String): ParsedMediaUrl? {
@@ -133,9 +139,65 @@ object MediaUrlParser {
     if (segments.isEmpty()) return null
 
     val first = segments[0].lowercase()
-    return when {
-      first == "reel" || first == "reels" -> {
-        val code = segments.getOrNull(1)?.takeIf { it.isNotBlank() } ?: return null
+    if (first == "share") {
+      val typeSegment = segments.getOrNull(1)?.lowercase()
+      val code =
+        when (typeSegment) {
+          "reel",
+          "reels",
+          "p",
+          "tv" -> segments.getOrNull(2)
+          else -> segments.getOrNull(1)
+        }?.takeIf { it.isNotBlank() } ?: return null
+
+      val contentType =
+        when (typeSegment) {
+          "reel",
+          "reels" -> MediaContentType.REEL
+          "tv" -> MediaContentType.VIDEO
+          else -> MediaContentType.POST
+        }
+      val normalized =
+        when (typeSegment) {
+          "reel",
+          "reels",
+          "p",
+          "tv" -> "https://www.instagram.com/share/$typeSegment/$code/"
+          else -> "https://www.instagram.com/share/$code/"
+        }
+      return ParsedMediaUrl(
+        rawUrl = rawUrl,
+        normalizedUrl = normalized,
+        platform = MediaPlatform.INSTAGRAM,
+        contentType = contentType,
+        mediaId = code,
+      )
+    }
+
+    if (first == "stories" && segments.size >= 3) {
+      val user = segments[1]
+      val storyId = segments[2]
+      return ParsedMediaUrl(
+        rawUrl = rawUrl,
+        normalizedUrl = "https://www.instagram.com/stories/$user/$storyId/",
+        platform = MediaPlatform.INSTAGRAM,
+        contentType = MediaContentType.STORY,
+        mediaId = "$user/$storyId",
+      )
+    }
+
+    val typeIdx =
+      segments.indexOfFirst {
+        val lower = it.lowercase()
+        lower == "reel" || lower == "reels" || lower == "p" || lower == "tv"
+      }
+    if (typeIdx < 0 || typeIdx + 1 >= segments.size) return null
+
+    val typeKey = segments[typeIdx].lowercase()
+    val code = segments[typeIdx + 1].takeIf { it.isNotBlank() } ?: return null
+    return when (typeKey) {
+      "reel",
+      "reels" ->
         ParsedMediaUrl(
           rawUrl = rawUrl,
           normalizedUrl = "https://www.instagram.com/reel/$code/",
@@ -143,9 +205,7 @@ object MediaUrlParser {
           contentType = MediaContentType.REEL,
           mediaId = code,
         )
-      }
-      first == "p" -> {
-        val code = segments.getOrNull(1)?.takeIf { it.isNotBlank() } ?: return null
+      "p" ->
         ParsedMediaUrl(
           rawUrl = rawUrl,
           normalizedUrl = "https://www.instagram.com/p/$code/",
@@ -153,9 +213,7 @@ object MediaUrlParser {
           contentType = MediaContentType.POST,
           mediaId = code,
         )
-      }
-      first == "tv" -> {
-        val code = segments.getOrNull(1)?.takeIf { it.isNotBlank() } ?: return null
+      "tv" ->
         ParsedMediaUrl(
           rawUrl = rawUrl,
           normalizedUrl = "https://www.instagram.com/tv/$code/",
@@ -163,33 +221,22 @@ object MediaUrlParser {
           contentType = MediaContentType.VIDEO,
           mediaId = code,
         )
-      }
-      first == "stories" && segments.size >= 3 -> {
-        val user = segments[1]
-        val storyId = segments[2]
-        ParsedMediaUrl(
-          rawUrl = rawUrl,
-          normalizedUrl = "https://www.instagram.com/stories/$user/$storyId/",
-          platform = MediaPlatform.INSTAGRAM,
-          contentType = MediaContentType.STORY,
-          mediaId = "$user/$storyId",
-        )
-      }
       else -> null
     }
   }
 
   private fun parseAparatUri(rawUrl: String, uri: URI): ParsedMediaUrl? {
     val segments = (uri.path ?: "").split('/').filter { it.isNotBlank() }
-    if (segments.isEmpty()) return null
+    val vIdx = segments.indexOfFirst { it.equals("v", ignoreCase = true) }
+    val embedIdx = segments.indexOfFirst { it.equals("embed", ignoreCase = true) }
+    val hashIdx = segments.indexOfFirst { it.equals("videohash", ignoreCase = true) }
+
     val videoHash =
       when {
-        (segments[0].equals("v", ignoreCase = true) ||
-          segments[0].equals("embed", ignoreCase = true)) && segments.size >= 2 -> segments[1]
-        else -> {
-          val hashIdx = segments.indexOfFirst { it.equals("videohash", ignoreCase = true) }
-          if (hashIdx >= 0 && hashIdx + 1 < segments.size) segments[hashIdx + 1] else null
-        }
+        hashIdx >= 0 && hashIdx + 1 < segments.size -> segments[hashIdx + 1]
+        vIdx >= 0 && vIdx + 1 < segments.size -> segments[vIdx + 1]
+        embedIdx >= 0 && embedIdx + 1 < segments.size -> segments[embedIdx + 1]
+        else -> queryParam(uri.rawQuery, "videohash")
       }?.takeIf { it.matches(Regex("""^[A-Za-z0-9_-]{4,24}$""")) } ?: return null
 
     return ParsedMediaUrl(
@@ -216,19 +263,24 @@ object MediaUrlParser {
       )
     }
 
-    val videoIdx = segments.indexOfFirst { it.equals("video", ignoreCase = true) }
-    if (videoIdx >= 0 && videoIdx + 1 < segments.size) {
-      val videoId = segments[videoIdx + 1].takeIf { it.matches(Regex("""^\d{6,25}$""")) }
-        ?: return null
+    val mediaIdx =
+      segments.indexOfFirst {
+        it.equals("video", ignoreCase = true) || it.equals("photo", ignoreCase = true)
+      }
+    if (mediaIdx >= 0 && mediaIdx + 1 < segments.size) {
+      val isPhoto = segments[mediaIdx].equals("photo", ignoreCase = true)
+      val videoId =
+        segments[mediaIdx + 1].takeIf { it.matches(Regex("""^\d{6,25}$""")) } ?: return null
       val userSegment = segments.firstOrNull { it.startsWith("@") }
+      val kindSegment = if (isPhoto) "photo" else "video"
       val normalized =
-        if (userSegment != null) "https://www.tiktok.com/$userSegment/video/$videoId"
-        else "https://www.tiktok.com/video/$videoId"
+        if (userSegment != null) "https://www.tiktok.com/$userSegment/$kindSegment/$videoId"
+        else "https://www.tiktok.com/$kindSegment/$videoId"
       return ParsedMediaUrl(
         rawUrl = rawUrl,
         normalizedUrl = normalized,
         platform = MediaPlatform.TIKTOK,
-        contentType = MediaContentType.VIDEO,
+        contentType = if (isPhoto) MediaContentType.CAROUSEL else MediaContentType.VIDEO,
         mediaId = videoId,
       )
     }
@@ -260,12 +312,19 @@ object MediaUrlParser {
 
   private fun parseTwitterXUri(rawUrl: String, uri: URI): ParsedMediaUrl? {
     val segments = (uri.path ?: "").split('/').filter { it.isNotBlank() }
-    val statusIdx = segments.indexOfFirst { it.equals("status", ignoreCase = true) }
+    val statusIdx =
+      segments.indexOfFirst {
+        it.equals("status", ignoreCase = true) || it.equals("statuses", ignoreCase = true)
+      }
     if (statusIdx < 0 || statusIdx + 1 >= segments.size) return null
     val statusId =
       segments[statusIdx + 1].takeIf { it.matches(Regex("""^\d{5,25}$""")) } ?: return null
     val handle =
-      if (statusIdx >= 1 && segments[statusIdx - 1] != "i") segments[statusIdx - 1] else "i"
+      if (statusIdx >= 1 && segments[statusIdx - 1] != "i" && segments[statusIdx - 1] != "web") {
+        segments[statusIdx - 1]
+      } else {
+        "i"
+      }
     return ParsedMediaUrl(
       rawUrl = rawUrl,
       normalizedUrl = "https://x.com/$handle/status/$statusId",
@@ -309,16 +368,35 @@ object MediaUrlParser {
     val segments = (uri.path ?: "").split('/').filter { it.isNotBlank() }
     if (segments.size < 2) return null
     val postIdx = segments.indexOfFirst { it.equals("post", ignoreCase = true) }
-    if (postIdx < 0 || postIdx + 1 >= segments.size) return null
-    val postId =
-      segments[postIdx + 1].takeIf { it.matches(Regex("""^[A-Za-z0-9_-]{4,40}$""")) } ?: return null
-    return ParsedMediaUrl(
-      rawUrl = rawUrl,
-      normalizedUrl = "https://rubika.ir/post/$postId",
-      platform = MediaPlatform.RUBIKA,
-      contentType = MediaContentType.POST,
-      mediaId = postId,
-    )
+    if (postIdx >= 0 && postIdx + 1 < segments.size) {
+      val postId =
+        segments[postIdx + 1].takeIf { it.matches(Regex("""^[A-Za-z0-9_-]{4,40}$""")) }
+          ?: return null
+      val isRubino = uri.host?.lowercase()?.contains("rubino") == true
+      val baseHost = if (isRubino) "https://rubino.ir" else "https://rubika.ir"
+      return ParsedMediaUrl(
+        rawUrl = rawUrl,
+        normalizedUrl = "$baseHost/post/$postId",
+        platform = MediaPlatform.RUBIKA,
+        contentType = MediaContentType.POST,
+        mediaId = postId,
+      )
+    }
+
+    // Channel/public post links like https://rubika.ir/<channel_handle>/<numeric_post_id>
+    if (segments.size >= 2 && segments[1].matches(Regex("""^\d{2,20}$"""))) {
+      val handle = segments[0]
+      val msgId = segments[1]
+      return ParsedMediaUrl(
+        rawUrl = rawUrl,
+        normalizedUrl = "https://rubika.ir/$handle/$msgId",
+        platform = MediaPlatform.RUBIKA,
+        contentType = MediaContentType.POST,
+        mediaId = "${handle}_$msgId",
+      )
+    }
+
+    return null
   }
 
   private fun queryParam(rawQuery: String?, key: String): String? {
